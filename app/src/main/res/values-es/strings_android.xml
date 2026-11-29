@@ -3,4 +3,29 @@
 <resources>
     <string name="cancel">Cancelar</string>
     <string name="compress_larger_notice">El archivo comprimido es más grande que el original.</string>
+    <string name="export_images_tab">Export images</string>
+    <string name="images_to_pdf_tab">Images to PDF</string>
+    <string name="export_images_title">Export PDF pages as images</string>
+    <string name="export_images_choose_pdf">Select a PDF to export</string>
+    <string name="export_images_button">Export images</string>
+    <string name="export_images_select_pdf">Please select a PDF first.</string>
+    <string name="export_images_success">Export complete</string>
+    <string name="export_images_success_details">%1$s image files were exported.</string>
+    <string name="export_images_fail">Export failed:\n%1$s</string>
+    <string name="images_to_pdf_title">Convert images to PDF</string>
+    <string name="images_to_pdf_choose_images">Select images</string>
+    <string name="images_to_pdf_no_selection">No images selected.</string>
+    <string name="images_to_pdf_page_format_label">Page format:</string>
+    <string name="images_to_pdf_format_a4">A4</string>
+    <string name="images_to_pdf_format_a3">A3</string>
+    <string name="images_to_pdf_orientation_label">Orientation:</string>
+    <string name="images_to_pdf_orientation_portrait">Portrait</string>
+    <string name="images_to_pdf_orientation_landscape">Landscape</string>
+    <string name="images_to_pdf_orientation_auto">Auto (per image)</string>
+    <string name="images_to_pdf_button">Create PDF</string>
+    <string name="images_to_pdf_select_images">Please select at least one image.</string>
+    <string name="images_to_pdf_invalid_image">Some selected files are not supported images.</string>
+    <string name="images_to_pdf_success">PDF created</string>
+    <string name="images_to_pdf_success_details">The PDF file was created:\n%1$s</string>
+    <string name="images_to_pdf_fail">Images to PDF failed:\n%1$s</string>
 </resources>

@@ -3,4 +3,29 @@
 <resources>
     <string name="cancel">Annuler</string>
     <string name="compress_larger_notice">Le fichier compressé est plus volumineux que l\'original.</string>
+    <string name="export_images_tab">Export images</string>
+    <string name="images_to_pdf_tab">Images vers PDF</string>
+    <string name="export_images_title">Exporter les pages PDF en images</string>
+    <string name="export_images_choose_pdf">Sélectionner un PDF à exporter</string>
+    <string name="export_images_button">Exporter les images</string>
+    <string name="export_images_select_pdf">Veuillez d\'abord sélectionner un PDF.</string>
+    <string name="export_images_success">Export terminé</string>
+    <string name="export_images_success_details">%1$s fichiers image ont été exportés.</string>
+    <string name="export_images_fail">Échec de l\'export:\n%1$s</string>
+    <string name="images_to_pdf_title">Convertir des images en PDF</string>
+    <string name="images_to_pdf_choose_images">Sélectionner des images</string>
+    <string name="images_to_pdf_no_selection">Aucune image sélectionnée.</string>
+    <string name="images_to_pdf_page_format_label">Format de page :</string>
+    <string name="images_to_pdf_format_a4">A4</string>
+    <string name="images_to_pdf_format_a3">A3</string>
+    <string name="images_to_pdf_orientation_label">Orientation :</string>
+    <string name="images_to_pdf_orientation_portrait">Portrait</string>
+    <string name="images_to_pdf_orientation_landscape">Paysage</string>
+    <string name="images_to_pdf_orientation_auto">Auto (par image)</string>
+    <string name="images_to_pdf_button">Créer le PDF</string>
+    <string name="images_to_pdf_select_images">Veuillez sélectionner au moins une image.</string>
+    <string name="images_to_pdf_invalid_image">Certains fichiers sélectionnés ne sont pas des images prises en charge.</string>
+    <string name="images_to_pdf_success">PDF créé</string>
+    <string name="images_to_pdf_success_details">Le fichier PDF a été créé :\n%1$s</string>
+    <string name="images_to_pdf_fail">Échec de la conversion images vers PDF :\n%1$s</string>
 </resources>

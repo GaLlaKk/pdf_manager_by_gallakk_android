@@ -18,8 +18,11 @@ object UriFiles {
     }
 
     /** Copie le contenu de [uri] dans [directory] (la source n'est jamais modifiée). */
-    fun copyToCache(context: Context, uri: Uri, directory: File): File {
-        val name = sanitize(displayName(context, uri)).let { if (it.lowercase().endsWith(".pdf")) it else "$it.pdf" }
+    fun copyToCache(context: Context, uri: Uri, directory: File, enforcePdfExtension: Boolean = true): File {
+        val name = sanitize(displayName(context, uri)).let { candidate ->
+            if (!enforcePdfExtension) return@let candidate
+            if (candidate.lowercase().endsWith(".pdf")) candidate else "$candidate.pdf"
+        }
         val unique = File(directory, java.util.UUID.randomUUID().toString()).apply { mkdirs() }
         val file = File(unique, name)
         val input = context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())

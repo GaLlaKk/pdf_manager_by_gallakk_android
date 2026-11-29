@@ -1,13 +1,20 @@
 package com.gallakk.pdfmanager.pdf
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import java.io.File
 import java.io.FileNotFoundException
@@ -17,6 +24,7 @@ import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlin.math.min
 
 /** Rotations temporaires : fichier -> (index de page 0-based -> delta en degrés). */
 typealias PageRotations = Map<File, Map<Int, Int>>
@@ -25,12 +33,29 @@ typealias PageRotations = Map<File, Map<Int, Int>>
 typealias ProgressListener = (current: Int, total: Int) -> Unit
 
 private val VALID_ROTATIONS = setOf(0, 90, 180, 270)
+private val SUPPORTED_IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "bmp", "tif", "tiff", "webp")
+
+enum class ImagePageFormat {
+    A4,
+    A3,
+}
+
+enum class ImagePageOrientation {
+    PORTRAIT,
+    LANDSCAPE,
+    AUTO,
+}
 
 /** Équivalent de `pdf_manager_service.py` ; sans dépendance à l'UI Android. */
 object PdfManagerService {
 
     fun isPdfFile(file: File): Boolean =
         file.name.lowercase().endsWith(".pdf") && file.isFile
+
+    fun isSupportedImageFile(file: File): Boolean {
+        val extension = file.extension.lowercase()
+        return file.isFile && extension in SUPPORTED_IMAGE_EXTENSIONS
+    }
 
     fun formatPageNumber(pageNumber: Int, totalPages: Int): String {
         if (totalPages <= 0) return pageNumber.toString()
@@ -160,6 +185,128 @@ object PdfManagerService {
             }
         }
         CompressionResult(destination, pdfFile.length(), destination.length())
+    }
+
+    /** Exporte chaque page de [pdfFile] vers une image PNG dans [outputDir]. */
+    suspend fun exportPdfPagesAsImages(
+        pdfFile: File,
+        outputDir: File,
+        onProgress: ProgressListener = { _, _ -> },
+    ): List<File> = withContext(Dispatchers.IO) {
+        require(isPdfFile(pdfFile)) { "The PDF file is missing or invalid: $pdfFile" }
+        val input = pdfFile.absoluteFile
+        val destinationDir = outputDir.absoluteFile.apply { mkdirs() }
+        val created = mutableListOf<File>()
+        var descriptor: ParcelFileDescriptor? = null
+        var renderer: PdfRenderer? = null
+        try {
+            descriptor = ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY)
+            renderer = PdfRenderer(descriptor)
+            val total = renderer.pageCount
+            require(total > 0) { "The PDF is empty: $input" }
+            val baseName = input.nameWithoutExtension
+            for (index in 0 until total) {
+                coroutineContext.ensureActive()
+                val target = File(destinationDir, "${baseName}_${formatPageNumber(index + 1, total)}.png")
+                renderer.openPage(index).use { page ->
+                    val maxDimension = 2048f
+                    val scale = min(maxDimension / page.width, maxDimension / page.height).coerceAtMost(2f).coerceAtLeast(1f)
+                    val width = (page.width * scale).toInt().coerceAtLeast(1)
+                    val height = (page.height * scale).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    try {
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        target.outputStream().use { stream ->
+                            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                                "Failed to export page ${index + 1} as PNG."
+                            }
+                        }
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }
+                created += target
+                onProgress(index + 1, total)
+            }
+        } catch (e: Throwable) {
+            created.forEach { it.delete() }
+            throw e
+        } finally {
+            runCatching { renderer?.close() }
+            runCatching { descriptor?.close() }
+        }
+        created
+    }
+
+    /** Convertit [imageFiles] en un PDF unique (ordre conservé). */
+    suspend fun imagesToPdf(
+        imageFiles: List<File>,
+        output: File,
+        pageFormat: ImagePageFormat,
+        orientation: ImagePageOrientation,
+        onProgress: ProgressListener = { _, _ -> },
+    ) = withContext(Dispatchers.IO) {
+        require(imageFiles.isNotEmpty()) { "No image selected." }
+        val destination = output.absoluteFile
+        require(destination.name.lowercase().endsWith(".pdf")) { "The output path must have a .pdf extension." }
+        imageFiles.forEach { file ->
+            require(isSupportedImageFile(file)) { "Unsupported image format: ${file.name}" }
+        }
+        writeAtomically(destination, ".pdf-images-") { temporary ->
+            PDDocument(memorySetting()).use { document ->
+                imageFiles.forEachIndexed { index, imageFile ->
+                    coroutineContext.ensureActive()
+                    val bitmap = BitmapFactory.decodeFile(imageFile.absolutePath)
+                        ?: throw IllegalArgumentException("Unreadable image file: ${imageFile.name}")
+                    try {
+                        val effectiveOrientation = when (orientation) {
+                            ImagePageOrientation.PORTRAIT -> ImagePageOrientation.PORTRAIT
+                            ImagePageOrientation.LANDSCAPE -> ImagePageOrientation.LANDSCAPE
+                            ImagePageOrientation.AUTO ->
+                                if (bitmap.width > bitmap.height) ImagePageOrientation.LANDSCAPE else ImagePageOrientation.PORTRAIT
+                        }
+                        val pageSize = pageSize(pageFormat, effectiveOrientation)
+                        val page = PDPage(pageSize)
+                        document.addPage(page)
+                        val image = JPEGFactory.createFromImage(document, bitmap, 0.92f)
+                        val fitted = fitInside(bitmap.width.toFloat(), bitmap.height.toFloat(), pageSize.width, pageSize.height)
+                        PDPageContentStream(document, page).use { stream ->
+                            stream.drawImage(image, fitted.x, fitted.y, fitted.width, fitted.height)
+                        }
+                    } finally {
+                        bitmap.recycle()
+                    }
+                    onProgress(index + 1, imageFiles.size)
+                }
+                coroutineContext.ensureActive()
+                document.save(temporary)
+            }
+        }
+    }
+
+    private fun pageSize(format: ImagePageFormat, orientation: ImagePageOrientation): PDRectangle {
+        val portrait = when (format) {
+            ImagePageFormat.A4 -> PDRectangle(595f, 842f)
+            ImagePageFormat.A3 -> PDRectangle(842f, 1191f)
+        }
+        return when (orientation) {
+            ImagePageOrientation.LANDSCAPE -> PDRectangle(portrait.height, portrait.width)
+            else -> portrait
+        }
+    }
+
+    private data class FittedRect(val x: Float, val y: Float, val width: Float, val height: Float)
+
+    private fun fitInside(sourceWidth: Float, sourceHeight: Float, targetWidth: Float, targetHeight: Float): FittedRect {
+        val scale = min(targetWidth / sourceWidth, targetHeight / sourceHeight)
+        val width = sourceWidth * scale
+        val height = sourceHeight * scale
+        return FittedRect(
+            x = (targetWidth - width) / 2f,
+            y = (targetHeight - height) / 2f,
+            width = width,
+            height = height,
+        )
     }
 
     private fun recompressImages(

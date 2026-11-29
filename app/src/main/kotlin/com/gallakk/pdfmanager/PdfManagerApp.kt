@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.gallakk.pdfmanager.ui.compress.CompressScreen
+import com.gallakk.pdfmanager.ui.exportimages.ExportImagesScreen
+import com.gallakk.pdfmanager.ui.imagestopdf.ImagesToPdfScreen
 import com.gallakk.pdfmanager.ui.merge.MergeScreen
 import com.gallakk.pdfmanager.ui.split.SplitScreen
 
@@ -21,6 +23,8 @@ enum class Screen(val labelRes: Int) {
     Merge(R.string.merge_tab),
     Split(R.string.split_tab),
     Compress(R.string.compress_tab),
+    ExportImages(R.string.export_images_tab),
+    ImagesToPdf(R.string.images_to_pdf_tab),
 }
 
 @Composable
@@ -46,6 +50,8 @@ fun PdfManagerApp() {
                 Screen.Merge -> MergeScreen(content)
                 Screen.Split -> SplitScreen(content)
                 Screen.Compress -> CompressScreen(content)
+                Screen.ExportImages -> ExportImagesScreen(content)
+                Screen.ImagesToPdf -> ImagesToPdfScreen(content)
             }
         }
     }
