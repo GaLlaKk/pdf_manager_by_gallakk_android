@@ -109,7 +109,7 @@ fun MergeScreen(modifier: Modifier = Modifier, viewModel: MergeViewModel = viewM
 
         Button(
             onClick = {
-                val selectedName = selectedItem?.name ?: "document"
+                val selectedName = selectedItem?.name ?: stringResource(R.string.filename_default_document)
                 saveRotatedCopy.launch("${selectedName.substringBeforeLast('.')}_rotated.pdf")
             },
             enabled = viewModel.hasRotationsForSelected() && state !is OperationState.Running,
@@ -118,7 +118,7 @@ fun MergeScreen(modifier: Modifier = Modifier, viewModel: MergeViewModel = viewM
 
         OperationPanel(state, onCancel = viewModel::cancel, onDismiss = viewModel::dismiss)
         Button(
-            onClick = { createOutput.launch("merged.pdf") },
+            onClick = { createOutput.launch(stringResource(R.string.filename_merged_pdf)) },
             enabled = items.isNotEmpty() && state !is OperationState.Running,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.merge)) }
@@ -180,7 +180,7 @@ private fun PreviewPanel(
         TextButton(
             onClick = { onPreviousPage(pageCount) },
             enabled = enabled && pageCount > 0 && safePage > 0,
-        ) { Text("◀") }
+        ) { Text(stringResource(R.string.preview_previous_page)) }
         Text(
             if (pageCount > 0) stringResource(R.string.page_label, safePage + 1, pageCount) else stringResource(R.string.preview_not_available, file.name),
             style = MaterialTheme.typography.bodyMedium,
@@ -188,7 +188,7 @@ private fun PreviewPanel(
         TextButton(
             onClick = { onNextPage(pageCount) },
             enabled = enabled && pageCount > 0 && safePage < pageCount - 1,
-        ) { Text("▶") }
+        ) { Text(stringResource(R.string.preview_next_page)) }
         TextButton(onClick = { onRotateLeft(pageCount) }, enabled = enabled && pageCount > 0) {
             Text(stringResource(R.string.rotate_left))
         }

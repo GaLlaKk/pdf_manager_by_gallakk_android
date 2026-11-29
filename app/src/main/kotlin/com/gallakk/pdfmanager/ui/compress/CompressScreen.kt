@@ -56,7 +56,7 @@ fun CompressScreen(modifier: Modifier = Modifier, viewModel: CompressViewModel =
         OperationPanel(state, onCancel = viewModel::cancel, onDismiss = viewModel::dismiss)
         Button(
             onClick = {
-                val base = input?.first?.substringBeforeLast('.') ?: "document"
+                val base = input?.first?.substringBeforeLast('.') ?: stringResource(R.string.filename_default_document)
                 createOutput.launch("${base}_compressed.pdf")
             },
             enabled = input != null && state !is OperationState.Running,

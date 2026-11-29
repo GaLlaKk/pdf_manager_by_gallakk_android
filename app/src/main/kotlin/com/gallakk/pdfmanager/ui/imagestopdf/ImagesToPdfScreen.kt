@@ -108,7 +108,7 @@ fun ImagesToPdfScreen(modifier: Modifier = Modifier, viewModel: ImagesToPdfViewM
 
         OperationPanel(state, onCancel = viewModel::cancel, onDismiss = viewModel::dismiss)
         Button(
-            onClick = { createOutput.launch("images.pdf") },
+            onClick = { createOutput.launch(stringResource(R.string.filename_images_pdf)) },
             enabled = items.isNotEmpty() && state !is OperationState.Running,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.images_to_pdf_button)) }

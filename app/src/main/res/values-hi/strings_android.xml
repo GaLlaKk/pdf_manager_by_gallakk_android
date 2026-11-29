@@ -28,4 +28,9 @@
     <string name="images_to_pdf_success">PDF created</string>
     <string name="images_to_pdf_success_details">The PDF file was created:\n%1$s</string>
     <string name="images_to_pdf_fail">Images to PDF failed:\n%1$s</string>
+    <string name="filename_default_document">document</string>
+    <string name="filename_merged_pdf">merged.pdf</string>
+    <string name="filename_images_pdf">images.pdf</string>
+    <string name="preview_previous_page">Previous</string>
+    <string name="preview_next_page">Next</string>
 </resources>

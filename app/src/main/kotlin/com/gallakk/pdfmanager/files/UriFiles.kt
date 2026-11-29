@@ -38,7 +38,15 @@ object UriFiles {
     /** Crée `name` dans le dossier choisi via ACTION_OPEN_DOCUMENT_TREE et y copie [file]. */
     fun copyFileToTree(context: Context, file: File, treeUri: Uri, name: String): Uri {
         val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
-        val created = DocumentsContract.createDocument(context.contentResolver, parent, "application/pdf", name)
+        val mimeType = when (file.extension.lowercase()) {
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "bmp" -> "image/bmp"
+            "webp" -> "image/webp"
+            "tif", "tiff" -> "image/tiff"
+            else -> "application/pdf"
+        }
+        val created = DocumentsContract.createDocument(context.contentResolver, parent, mimeType, name)
             ?: throw FileNotFoundException(name)
         copyFileToUri(context, file, created)
         return created
